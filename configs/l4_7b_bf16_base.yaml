@@ -1,0 +1,21 @@
+exp_id: l4_7b_bf16_base
+baseline_id: null
+changed_variable: baseline (prefix_caching=false, chunked_prefill=false)
+engine: vllm
+model: Qwen/Qwen2.5-7B-Instruct
+arch: qwen2.5-7b
+dtype: bf16
+quantization: null
+kv_dtype: auto
+vram_gb: 24
+gpu_memory_utilization: 0.90
+max_model_len: 4352
+enforce_eager: false
+enable_prefix_caching: false
+enable_chunked_prefill: false
+port: 8000
+startup_timeout_sec: 300
+workloads: W1_chat_short,W2_rag_long,W3_shared_prefix
+concurrency: "1,4,16"
+requests: 32
+warmup: 3

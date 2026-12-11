@@ -1,0 +1,6 @@
+# Enforce LF line endings so Windows edits run cleanly on Linux GPU sandboxes
+*.sh text eol=lf
+*.py text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.json text eol=lf

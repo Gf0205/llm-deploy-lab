@@ -1,0 +1,18 @@
+# Secrets & local env
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Model weight caches & large logs (KEEP results/*.json for git push!)
+.cache/
+results/*.log
+results/**/*.log
+*.nsys-rep
+*.sqlite

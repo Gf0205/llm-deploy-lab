@@ -1,0 +1,21 @@
+exp_id: l4_14b_fp8
+baseline_id: l4_7b_bf16_base
+changed_variable: model=RedHatAI/Qwen2.5-14B-Instruct-FP8-dynamic
+engine: vllm
+model: RedHatAI/Qwen2.5-14B-Instruct-FP8-dynamic
+arch: qwen2.5-14b
+dtype: fp8
+quantization: null  # compressed-tensors FP8 is auto-detected by vLLM
+kv_dtype: auto
+vram_gb: 24
+gpu_memory_utilization: 0.90
+max_model_len: 4352
+enforce_eager: false
+enable_prefix_caching: true
+enable_chunked_prefill: true
+port: 8000
+startup_timeout_sec: 360
+workloads: W1_chat_short,W2_rag_long,W3_shared_prefix
+concurrency: "1,4"
+requests: 16
+warmup: 3
