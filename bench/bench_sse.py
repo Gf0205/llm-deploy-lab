@@ -23,16 +23,19 @@ WORKLOADS = {
 }
 
 
-def make_messages(workload: str, req_idx: int, seed: int) -> list[dict]:
+def make_messages(workload: str, req_idx: int, seed: int, conc: int = 0, warmup: bool = False) -> list[dict]:
     shared_n, uniq_n, _ = WORKLOADS[workload]
     msgs = []
     if shared_n > 0:
         r_shared = random.Random(seed)
         prefix = " ".join(r_shared.choices(WORDS, k=shared_n))
         msgs.append({"role": "system", "content": f"Reference context:\n{prefix}"})
-    r_uniq = random.Random(seed * 10007 + req_idx)
+    # Mix conc + warmup flag into unique query seed to prevent cross-concurrency prefix-cache leakage
+    uniq_seed = seed * 1_000_003 + conc * 10_007 + (500_000 if warmup else 0) + req_idx
+    r_uniq = random.Random(uniq_seed)
     query = " ".join(r_uniq.choices(WORDS, k=uniq_n))
-    msgs.append({"role": "user", "content": f"Request #{req_idx}. Summarize key points:\n{query}"})
+    tag = f"w{conc}-{req_idx}" if warmup else f"c{conc}-{req_idx}"
+    msgs.append({"role": "user", "content": f"Request #{tag}. Summarize key points:\n{query}"})
     return msgs
 
 
@@ -96,15 +99,15 @@ async def send_one(client: httpx.AsyncClient, url: str, model: str, messages: li
 async def run_level(client: httpx.AsyncClient, url: str, args, workload: str, conc: int) -> dict:
     _, _, default_out = WORKLOADS[workload]
     max_toks = args.max_tokens or default_out
-    # 1. Warmup (excluded from metrics)
+    # 1. Warmup (excluded from metrics; isolated seed)
     for i in range(args.warmup):
-        await send_one(client, url, args.model, make_messages(workload, -1 - i, args.seed),
+        await send_one(client, url, args.model, make_messages(workload, i, args.seed, conc=conc, warmup=True),
                        min(32, max_toks), args.ignore_eos, args.timeout)
     # 2. Measured concurrency level
     sem = asyncio.Semaphore(conc)
     async def worker(idx: int):
         async with sem:
-            return await send_one(client, url, args.model, make_messages(workload, idx, args.seed),
+            return await send_one(client, url, args.model, make_messages(workload, idx, args.seed, conc=conc),
                                   max_toks, args.ignore_eos, args.timeout)
     t0 = time.perf_counter()
     res = await asyncio.gather(*(worker(i) for i in range(args.requests)))

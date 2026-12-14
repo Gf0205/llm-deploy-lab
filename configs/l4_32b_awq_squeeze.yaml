@@ -5,7 +5,7 @@ engine: vllm
 model: Qwen/Qwen2.5-32B-Instruct-AWQ
 arch: qwen2.5-32b
 dtype: awq
-quantization: awq
+quantization: awq_marlin  # NEVER pass 'awq' alone (triggers 10x slow-kernel fallback)
 kv_dtype: fp8
 vram_gb: 24
 gpu_memory_utilization: 0.94

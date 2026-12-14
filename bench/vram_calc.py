@@ -41,11 +41,12 @@ def estimate(args) -> dict:
     bpp = WEIGHT_BPP[args.dtype]
     w_gib = (n_unquant * 2.0 + n_quant * bpp) / (tp * GIB)
 
-    # 2. Activations + CUDA Graph + PyTorch/NCCL runtime
+    # 2. Activations + CUDA Graph + vLLM V1 runtime (calibrated against 48GB 4090 D + vLLM 0.20.0 logs)
     batched = min(args.max_batched_tokens, args.seq_len)
-    act_gib = max(0.35, (batched * (4 * d + 2 * ffn / tp) * 2.0 + args.concurrency * vocab * 4.0) / GIB)
-    graph_gib = 0.0 if args.enforce_eager else min(1.8, 0.45 + 0.012 * L)
-    runtime_gib = 0.60 + (0.45 if tp > 1 else 0.0)
+    act_gib = max(0.55, (batched * (4 * d + 2 * ffn / tp) * 2.0 + args.concurrency * vocab * 4.0) / GIB)
+    kv_g = 0.20 if args.kv_dtype == "fp8" else 0.0
+    graph_gib = 0.0 if args.enforce_eager else min(1.8, 0.15 + 0.014 * L + kv_g)
+    runtime_gib = 1.45 + (0.45 if tp > 1 else 0.0)
 
     # 3. GQA KV Cache with PagedAttention 16-token block rounding
     kv_b = 1.0 if args.kv_dtype == "fp8" else 2.0
